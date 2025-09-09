@@ -16,17 +16,23 @@
     </div>
 
     <div class="product-actions">
-      <button @click="$emit('view', product)" class="btn btn-secondary">
-        <EyeIcon class="icon" />
-        View
+      <button @click="$emit('addToCart', product)" class="btn btn-primary add-to-cart-btn" :disabled="product.stock === 0">
+        <PlusIcon class="icon" />
+        Add to Cart
       </button>
-      <button @click="$emit('edit', product)" class="btn btn-secondary">
-        <EditIcon class="icon" />
-        Edit
-      </button>
-      <button @click="$emit('delete', product)" class="btn btn-destructive">
-        <TrashIcon class="icon" />
-      </button>
+      <div class="action-buttons">
+        <button @click="$emit('view', product)" class="btn btn-secondary">
+          <EyeIcon class="icon" />
+          View
+        </button>
+        <button @click="$emit('edit', product)" class="btn btn-secondary">
+          <EditIcon class="icon" />
+          Edit
+        </button>
+        <button @click="$emit('delete', product)" class="btn btn-destructive">
+          <TrashIcon class="icon" />
+        </button>
+      </div>
     </div>
   </div>
 </template>
@@ -35,13 +41,15 @@
 import EyeIcon from './icons/EyeIcon.vue'
 import EditIcon from './icons/EditIcon.vue'
 import TrashIcon from './icons/TrashIcon.vue'
+import PlusIcon from './icons/PlusIcon.vue'
 
 export default {
   name: 'ProductCard',
   components: {
     EyeIcon,
     EditIcon,
-    TrashIcon
+    TrashIcon,
+    PlusIcon
   },
   props: {
     product: {
@@ -49,7 +57,7 @@ export default {
       required: true
     }
   },
-  emits: ['view', 'edit', 'delete'],
+  emits: ['view', 'edit', 'delete', 'addToCart'],
   methods: {
     formatPrice(price) {
       return Number(price).toFixed(2)

@@ -1,68 +1,77 @@
 <template>
-  <div class="container">
-    <!-- Page Header -->
-    <div class="page-header">
-      <h1 class="page-title">Product Management</h1>
-      
-      <!-- Search and Add Product Section -->
-      <div class="search-section">
-        <div class="search-container">
-          <input
-            v-model="searchQuery"
-            type="text"
-            placeholder="Search products..."
-            class="input search-input"
-          />
-          <SearchIcon class="icon search-icon" />
+  <div class="main-layout">
+    <div class="main-content">
+      <div class="container">
+        <!-- Page Header -->
+        <div class="page-header">
+          <h1 class="page-title">Product Management</h1>
+          
+          <!-- Search and Add Product Section -->
+          <div class="search-section">
+            <div class="search-container">
+              <input
+                v-model="searchQuery"
+                type="text"
+                placeholder="Search products..."
+                class="input search-input"
+              />
+              <SearchIcon class="icon search-icon" />
+            </div>
+            <button @click="openAddDialog" class="btn btn-primary add-product-btn">
+              <PlusIcon class="icon" />
+              Add Product
+            </button>
+          </div>
         </div>
-        <button @click="openAddDialog" class="btn btn-primary add-product-btn">
-          <PlusIcon class="icon" />
-          Add Product
-        </button>
+
+        <!-- Products Grid -->
+        <div class="products-grid">
+          <ProductCard
+            v-for="product in filteredProducts"
+            :key="product.id"
+            :product="product"
+            @view="openDetailsDialog"
+            @edit="openEditDialog"
+            @delete="openDeleteDialog"
+            @addToCart="handleAddToCart"
+          />
+        </div>
+
+        <!-- Dialogs -->
+        <ProductFormDialog
+          v-if="showAddDialog"
+          title="Add New Product"
+          :product="null"
+          @close="closeAddDialog"
+          @save="handleAddProduct"
+        />
+
+        <ProductFormDialog
+          v-if="showEditDialog"
+          title="Edit Product"
+          :product="selectedProduct"
+          @close="closeEditDialog"
+          @save="handleEditProduct"
+        />
+
+        <ProductDetailsDialog
+          v-if="showDetailsDialog"
+          :product="selectedProduct"
+          @close="closeDetailsDialog"
+        />
+
+        <DeleteConfirmDialog
+          v-if="showDeleteDialog"
+          :product="selectedProduct"
+          @close="closeDeleteDialog"
+          @confirm="handleDeleteProduct"
+        />
       </div>
     </div>
-
-    <!-- Products Grid -->
-    <div class="products-grid">
-      <ProductCard
-        v-for="product in filteredProducts"
-        :key="product.id"
-        :product="product"
-        @view="openDetailsDialog"
-        @edit="openEditDialog"
-        @delete="openDeleteDialog"
-      />
+    
+    <div class="cart-sidebar">
+      <ShoppingCart ref="shoppingCart" />
     </div>
-
-    <!-- Dialogs -->
-    <ProductFormDialog
-      v-if="showAddDialog"
-      title="Add New Product"
-      :product="null"
-      @close="closeAddDialog"
-      @save="handleAddProduct"
-    />
-
-    <ProductFormDialog
-      v-if="showEditDialog"
-      title="Edit Product"
-      :product="selectedProduct"
-      @close="closeEditDialog"
-      @save="handleEditProduct"
-    />
-
-    <ProductDetailsDialog
-      v-if="showDetailsDialog"
-      :product="selectedProduct"
-      @close="closeDetailsDialog"
-    />
-
-    <DeleteConfirmDialog
-      v-if="showDeleteDialog"
-      :product="selectedProduct"
-      @close="closeDeleteDialog"
-      @confirm="handleDeleteProduct"
-    />
   </div>
 </template>
 
@@ -73,6 +82,7 @@ import ProductCard from './ProductCard.vue'
 import ProductFormDialog from './ProductFormDialog.vue'
 import ProductDetailsDialog from './ProductDetailsDialog.vue'
 import DeleteConfirmDialog from './DeleteConfirmDialog.vue'
+import ShoppingCart from './ShoppingCart.vue'
 import SearchIcon from './icons/SearchIcon.vue'
 import PlusIcon from './icons/PlusIcon.vue'
 
@@ -85,6 +95,7 @@ export default {
     ProductFormDialog,
     ProductDetailsDialog,
     DeleteConfirmDialog,
+    ShoppingCart,
     SearchIcon,
     PlusIcon
   },
@@ -96,6 +107,7 @@ export default {
     const showDetailsDialog = ref(false)
     const showDeleteDialog = ref(false)
     const selectedProduct = ref(null)
+    const shoppingCart = ref(null)
 
     const filteredProducts = computed(() => {
       if (!searchQuery.value) return products.value
@@ -113,6 +125,37 @@ export default {
         products.value = response.data
       } catch (error) {
         console.error('Error fetching products:', error)
+      }
+    }
+
+    const handleAddToCart = async (product) => {
+      if (product.stock <= 0) {
+        alert('This product is out of stock!')
+        return
+      }
+
+      try {
+        await axios.post(`${API_BASE_URL}/cart/`, {
+          product_id: product.id,
+          quantity: 1
+        })
+        
+        // Refresh the cart display
+        if (shoppingCart.value) {
+          await shoppingCart.value.fetchCartItems()
+        }
+        
+        // Refresh products to update stock display
+        await fetchProducts()
+        
+        alert(`${product.name} added to cart!`)
+      } catch (error) {
+        console.error('Error adding to cart:', error)
+        if (error.response?.data?.detail) {
+          alert(error.response.data.detail)
+        } else {
+          alert('Error adding item to cart. Please try again.')
+        }
       }
     }
 
@@ -197,6 +240,7 @@ export default {
       showDetailsDialog,
       showDeleteDialog,
       selectedProduct,
+      shoppingCart,
       openAddDialog,
       closeAddDialog,
       openEditDialog,
@@ -207,7 +251,8 @@ export default {
       closeDeleteDialog,
       handleAddProduct,
       handleEditProduct,
-      handleDeleteProduct
+      handleDeleteProduct,
+      handleAddToCart
     }
   }
 }
